@@ -1,0 +1,27 @@
+name: deploy-starlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download single-file page
+        run: |
+          curl -L --fail --retry 3 -o index.html "https://aka.doubaocdn.com/s/sArUeaHds9"
+          ls -lh index.html
+          head -c 120 index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html .nojekyll
+          git commit -m "deploy: starlight tree single file" || echo "nothing to commit"
+          git push

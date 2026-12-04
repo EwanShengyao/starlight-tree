@@ -13,13 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download single-file page
+      - name: Ensure single-file page exists
         run: |
-          curl -L --fail --retry 3 -o index.html "https://aka.doubaocdn.com/s/sArUeaHds9"
+          if [ ! -s index.html ]; then
+            curl -L --fail --retry 3 --max-time 180 -o index.html "https://aka.doubaocdn.com/s/sArUeaHds9"
+          fi
           ls -lh index.html
-          head -c 120 index.html
+          head -c 100 index.html
       - name: Commit and push
         run: |
+          touch .nojekyll
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html .nojekyll

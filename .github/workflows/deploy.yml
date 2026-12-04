@@ -20,25 +20,30 @@ jobs:
             curl -L --fail --retry 3 --max-time 180 -o index.html "https://aka.doubaocdn.com/s/sArUeaHds9"
           fi
           ls -lh index.html
-          head -c 100 index.html
+      - name: Enable GitHub Pages and record result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "=== POST /pages ==="
+            curl -sS -w "\nHTTP:%{http_code}\n" -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              https://api.github.com/repos/${{ github.repository }}/pages \
+              -d '{"source":{"branch":"main","path":"/"}}'
+            echo "=== GET /pages ==="
+            curl -sS -w "\nHTTP:%{http_code}\n" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/${{ github.repository }}/pages
+          } > pages-status.txt 2>&1
+          cat pages-status.txt
       - name: Commit and push
         run: |
           touch .nojekyll
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html .nojekyll
-          git commit -m "deploy: starlight tree single file" || echo "nothing to commit"
+          git add index.html .nojekyll pages-status.txt
+          git commit -m "deploy: starlight tree + pages status" || echo "nothing to commit"
           git push
-      - name: Enable GitHub Pages
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -sS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            https://api.github.com/repos/${{ github.repository }}/pages \
-            -d '{"source":{"branch":"main","path":"/"},"build_type":"legacy"}' || true
-          echo "--- current pages config ---"
-          curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/${{ github.repository }}/pages || true
